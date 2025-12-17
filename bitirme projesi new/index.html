@@ -1,0 +1,196 @@
+<!doctype html> <!-- Tarayıcıya HTML5 belgesi olduğunu söyler; standart render için. -->
+<html lang="tr"> <!-- Sayfa dili Türkçe; erişilebilirlik ve otomatik çeviri için. -->
+<head> <!-- Meta bilgiler ve stiller burada; içerikten ayrıştırmak için. -->
+  <meta charset="utf-8" /> <!-- Türkçe karakter sorunlarını önlemek için UTF-8 seçiyoruz. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1" /> <!-- Mobilde doğru ölçekleme için. -->
+  <title>Premium Weather</title> <!-- Sekme başlığı; proje adı görünür. -->
+  <style> /* Harici dosya yerine tek dosyada premium görünüm için CSS'i burada tutuyoruz. */
+    :root{ /* Tasarım değişkenleri: renkleri/ölçüleri tek yerden yönetmek için. */
+      --bg1:#0b1220; --bg2:#070a12; --glass:rgba(255,255,255,.08); /* Arka plan ve cam efekti renkleri. */
+      --line:rgba(255,255,255,.14); --txt:#eef2ff; --muted:rgba(238,242,255,.7); /* Çizgi, ana yazı ve soluk yazı rengi. */
+      --acc:#7c3aed; --acc2:#22c55e; --shadow:0 18px 60px rgba(0,0,0,.45); /* Vurgu renkleri ve gölge “premium” hissi için. */
+      --r:18px; /* Köşe radius; kartların modern görünmesi için. */
+    } /* :root bitişi: değişken tanımları tamamlandı. */
+    *{box-sizing:border-box} /* Padding/border dahil ölçüm: tutarlı layout hesapları için. */
+    body{ /* Sayfanın genel arka planı ve ortalama yerleşimi için. */
+      margin:0; font:14px/1.45 system-ui,Segoe UI,Roboto,Arial; color:var(--txt); /* Sıfır margin + modern font + okunaklı yazı rengi. */
+      min-height:100vh; display:grid; place-items:center; /* İçeriği dikey/yatay ortalamak için grid kullanıyoruz. */
+      background: /* Premium atmosfer: iki radial glow + koyu gradient. */
+        radial-gradient(900px 500px at 20% 15%, rgba(124,58,237,.35), transparent 60%), /* Sol üst mor ışık. */
+        radial-gradient(700px 450px at 90% 40%, rgba(34,197,94,.25), transparent 55%), /* Sağ yeşil ışık. */
+        linear-gradient(160deg,var(--bg1),var(--bg2)); /* Ana koyu gradient arka plan. */
+      padding:22px; /* Kart kenarlara yapışmasın diye sayfa iç boşluğu. */
+    } /* body bitişi. */
+    .app{ /* Tüm uygulamayı saran cam kart: premium görünümün ana gövdesi. */
+      width:min(920px,100%); border:1px solid var(--line); border-radius:var(--r); /* Maks genişlik + ince çerçeve + yuvarlak köşeler. */
+      background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.05)); /* Hafif parlak cam katmanı. */
+      backdrop-filter: blur(14px); box-shadow:var(--shadow); /* Arka planı flu yap + derin gölge ekle. */
+      padding:18px; /* İçerik nefes alsın diye padding. */
+    } /* .app bitişi. */
+    .top{display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap} /* Üst bar: responsive flex düzen. */
+    .brand{display:flex; align-items:center; gap:10px} /* Logo + başlığı yan yana hizalamak için. */
+    .dot{width:10px;height:10px;border-radius:50%;background:linear-gradient(180deg,var(--acc),#3b82f6); box-shadow:0 0 18px rgba(124,58,237,.55)} /* “Premium” küçük logo noktası. */
+    h1{margin:0;font-size:16px;letter-spacing:.2px} /* Başlık boyutu ve aralık; daha temiz tipografi. */
+    .sub{color:var(--muted);font-size:12px;margin-top:2px} /* Alt açıklama yazısını daha soluk yapmak için. */
+    form{display:flex; gap:10px; align-items:center; flex:1; justify-content:flex-end} /* Arama alanını sağa yaslayıp esnetmek için. */
+    .field{ /* Input kapsayıcısı: ikon + input aynı kutuda dursun diye. */
+      display:flex; align-items:center; gap:10px; padding:10px 12px; min-width:min(420px,100%); /* Yumuşak, geniş bir arama kutusu. */
+      background:rgba(0,0,0,.22); border:1px solid var(--line); border-radius:14px; /* Koyu cam zemin + ince border. */
+    } /* .field bitişi. */
+    input{ /* Metin alanı: varsayılan borderları kaldırıp cam kutuya uyumlu yapmak için. */
+      width:100%; border:0; outline:0; background:transparent; color:var(--txt); /* Tam genişlik + şeffaf zemin + okunaklı renk. */
+      font-size:14px; /* Yazı boyutu; premium UI’da dengeli görünür. */
+    } /* input bitişi. */
+    .btn{ /* Birincil buton: gradient vurgu ile premium CTA etkisi. */
+      border:1px solid rgba(124,58,237,.55); color:var(--txt); /* İnce mor border + açık yazı. */
+      background:linear-gradient(180deg,rgba(124,58,237,.9),rgba(124,58,237,.55)); /* Premium gradient buton. */
+      padding:10px 12px; border-radius:14px; cursor:pointer; transition:.15s transform; /* Dokunma hissi için küçük animasyon. */
+    } /* .btn bitişi. */
+    .btn:active{transform:translateY(1px)} /* Tıklanınca 1px iner: basma hissi verir. */
+    .pill{ /* İkincil buton: birim değiştirme için sade “pill” görünüm. */
+      border:1px solid var(--line); background:rgba(0,0,0,.18); color:var(--txt); /* Arka planı hafif koyu; premium cam uyumu. */
+      padding:10px 12px; border-radius:14px; cursor:pointer; user-select:none; /* Yazı seçilmesin; buton gibi davransın. */
+    } /* .pill bitişi. */
+    .grid{display:grid; grid-template-columns: 1.25fr .75fr; gap:14px; margin-top:14px} /* Ana düzen: sol büyük kart + sağ metrik kartları. */
+    @media (max-width:820px){.grid{grid-template-columns:1fr}} /* Mobilde tek sütun: taşmayı önlemek için. */
+    .hero{ /* Sol ana kart: sıcaklık/ikon/şehir bilgisi burada. */
+      border:1px solid var(--line); border-radius:var(--r); /* Kart çerçevesi ve köşeleri. */
+      background:rgba(0,0,0,.18); padding:16px; /* Koyu cam zemin + iç boşluk. */
+    } /* .hero bitişi. */
+    .row{display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap} /* Kart içinde satır düzeni: responsive hizalama. */
+    .place{font-size:18px; font-weight:650} /* Şehir adı daha belirgin olsun diye. */
+    .meta{color:var(--muted); font-size:12px} /* Yardımcı bilgiler (tarih/saat vb.) daha hafif görünsün diye. */
+    .temp{font-size:44px; font-weight:750; letter-spacing:-.5px} /* Büyük sıcaklık: ilk bakışta odak. */
+    .desc{color:var(--muted); text-transform:capitalize} /* Açıklama (bulutlu vb.) okunaklı ve düzgün baş harf. */
+    img{width:64px;height:64px; filter: drop-shadow(0 10px 20px rgba(0,0,0,.4))} /* İkonu keskinleştirip gölge ile “premium” yapıyoruz. */
+    .cards{display:grid; grid-template-columns:1fr; gap:12px} /* Sağ tarafta kartları dikey listelemek için. */
+    .card{ /* Sağ metrik kartları: nem/rüzgar/basınç vb. */
+      border:1px solid var(--line); border-radius:var(--r); /* Kart çerçevesi. */
+      background:rgba(0,0,0,.14); padding:14px; /* Hafif zemin + boşluk. */
+    } /* .card bitişi. */
+    .k{color:var(--muted); font-size:12px} /* Kart başlıklarını “muted” yapmak için. */
+    .v{font-size:18px; font-weight:650; margin-top:6px} /* Kart değerini öne çıkarmak için. */
+    .bar{height:10px; border-radius:999px; background:rgba(255,255,255,.08); overflow:hidden; margin-top:10px} /* Nem barı için arka kap. */
+    .fill{height:100%; width:0%; background:linear-gradient(90deg,var(--acc),var(--acc2)); transition:width .4s ease} /* Bar doluluğu animasyonlu dolsun diye. */
+    .status{margin-top:12px; color:var(--muted); font-size:12px} /* Kullanıcıya durum/hata metni göstermek için. */
+    .err{color:#fecaca} /* Hata durumunda mesajı kırmızımsı yapmak için. */
+  </style> <!-- CSS bitti: görünüm tek dosyada hazır. -->
+</head> <!-- Head bitti: artık içerik (body) geliyor. -->
+<body> <!-- Ekranda görünen her şey body içinde. -->
+  <main class="app"> <!-- Uygulama kartını saran ana kapsayıcı. -->
+    <div class="top"> <!-- Üst bar: logo + arama + birim seçimi. -->
+      <div class="brand"> <!-- Marka alanı: logo noktası ve başlık. -->
+        <div class="dot" aria-hidden="true"></div> <!-- Dekoratif nokta; ekran okuyucu görmezden gelsin diye. -->
+        <div> <!-- Başlık ve alt açıklama grubu. -->
+          <h1>Premium Weather</h1> <!-- Uygulama adı. -->
+          <div class="sub">OpenWeatherMap ile anlık hava • Minimal ama şık</div> <!-- Kısa slogan/metin. -->
+        </div> <!-- Başlık grubu bitti. -->
+      </div> <!-- Brand bitti. -->
+      <form id="f"> <!-- Enter ile arama çalışsın diye form kullanıyoruz. -->
+        <div class="field" title="Şehir yazıp Enter'a bas"> <!-- Input kutusu + ikon için kapsayıcı. -->
+          <span style="opacity:.7">⌕</span><!-- Ek ikon kütüphanesi eklememek için basit karakter ikon kullanıyoruz. -->
+          <input id="q" placeholder="Şehir ara (örn. İstanbul, Ankara, Izmir)" autocomplete="off" /> <!-- Şehir arama inputu. -->
+        </div> <!-- Arama kutusu bitti. -->
+        <button class="btn" type="submit">Ara</button> <!-- Formu gönderir: şehir aramasını başlatır. -->
+        <button class="pill" id="unit" type="button" aria-label="Birim değiştir">°C</button> <!-- °C/°F değişimi için buton. -->
+      </form> <!-- Form bitti. -->
+    </div> <!-- Top bar bitti. -->
+    <section class="grid" aria-live="polite"> <!-- Sonuçlar değişince ekran okuyucuya “nazik” duyursun diye. -->
+      <div class="hero"> <!-- Sol ana kart: temel hava durumu. -->
+        <div class="row"> <!-- Üst satır: şehir + zaman ve ikon. -->
+          <div> <!-- Şehir ve zaman grubu. -->
+            <div class="place" id="place">—</div> <!-- Şehir/country buraya yazılacak. -->
+            <div class="meta" id="time">—</div> <!-- Yerel gün/saat buraya yazılacak. -->
+          </div> <!-- Şehir-zaman grubu bitti. -->
+          <img id="icon" alt="" src="" /> <!-- OpenWeather ikonunu göstermek için img. -->
+        </div> <!-- Üst satır bitti. -->
+        <div class="row" style="margin-top:8px"> <!-- Alt satır: sıcaklık + açıklama + min/max. -->
+          <div> <!-- Sıcaklık ve açıklama grubu. -->
+            <div class="temp" id="temp">—</div> <!-- Büyük sıcaklık değeri. -->
+            <div class="desc" id="desc">—</div> <!-- Hava durumu açıklaması. -->
+          </div> <!-- Sıcaklık grubu bitti. -->
+          <div class="meta" id="hiLo">—</div> <!-- Min/Max sıcaklık metni. -->
+        </div> <!-- Alt satır bitti. -->
+        <div class="status" id="status">Şehir arayın ya da örnek için “İstanbul” yazın.</div> <!-- Durum/hata mesajı alanı. -->
+      </div> <!-- Hero kart bitti. -->
+      <div class="cards"> <!-- Sağ metrik kartlarının kapsayıcısı. -->
+        <div class="card"> <!-- Nem kartı. -->
+          <div class="k">Nem</div> <!-- Kart başlığı. -->
+          <div class="v" id="hum">—</div> <!-- Nem değeri buraya gelecek. -->
+          <div class="bar"><div class="fill" id="humBar"></div></div><!-- Nem yüzdesini görselleştirmek için progress bar. -->
+        </div> <!-- Nem kartı bitti. -->
+        <div class="card"> <!-- Rüzgar kartı. -->
+          <div class="k">Rüzgar</div> <!-- Kart başlığı. -->
+          <div class="v" id="wind">—</div> <!-- Rüzgar hızı buraya gelecek. -->
+          <div class="meta">Hissedilen: <span id="feel">—</span></div> <!-- Hissedilen sıcaklık metni. -->
+        </div> <!-- Rüzgar kartı bitti. -->
+        <div class="card"> <!-- Basınç/görüş kartı. -->
+          <div class="k">Basınç</div> <!-- Kart başlığı. -->
+          <div class="v" id="pres">—</div> <!-- Basınç değeri buraya gelecek. -->
+          <div class="meta">Görüş: <span id="vis">—</span></div> <!-- Görüş mesafesi buraya gelecek. -->
+        </div> <!-- Basınç kartı bitti. -->
+      </div> <!-- Sağ kartlar bitti. -->
+    </section> <!-- Grid bölümü bitti. -->
+  </main> <!-- Uygulama kapsayıcısı bitti. -->
+  <script> // Davranışları (API çağrısı + UI güncelleme) aynı dosyada tutmak için JS burada.
+    const API_KEY = "2cb062326015037e9d4faba5f412e1db"; // OpenWeatherMap API anahtarın: istek atarken kullanacağız.
+    const ENDPOINT = "https://api.openweathermap.org/data/2.5/weather"; // Anlık hava durumu endpoint’i (current weather).
+    const $ = (id) => document.getElementById(id); // Kısa DOM helper: id ile element bulmayı kolaylaştırır.
+    const f = $("f"), q = $("q"), unitBtn = $("unit"), statusEl = $("status"); // Sık kullanılan üst alan elementleri.
+    const placeEl = $("place"), timeEl = $("time"), tempEl = $("temp"), descEl = $("desc"), hiLoEl = $("hiLo"); // Sol kart alanları.
+    const iconEl = $("icon"), humEl = $("hum"), humBar = $("humBar"), windEl = $("wind"), feelEl = $("feel"); // Sağ kart ve ikon alanları.
+    const presEl = $("pres"), visEl = $("vis"); // Basınç ve görüş alanları.
+    let units = "metric"; // Başlangıç birimi: metric => °C (kullanıcı isterse değişir).
+    const deg = () => (units === "metric" ? "°C" : "°F"); // Ekranda doğru derece işaretini göstermek için.
+    function fmtTime(unixSeconds, tzOffsetSec){ // API’nin verdiği UTC zamanı şehir timezone’una çevirmek için.
+      const ms = (unixSeconds + tzOffsetSec) * 1000; // Saniyeyi milisaniyeye çevirip timezone offset ekliyoruz.
+      return new Intl.DateTimeFormat("tr-TR",{weekday:"long", hour:"2-digit", minute:"2-digit"}).format(ms); // Türkçe gün/saat formatı üretir.
+    } // fmtTime bitti.
+    async function fetchWeather(city){ // Belirli bir şehir için API’den veriyi çekmek için.
+      statusEl.classList.remove("err"); // Önceki hataları temizleyip normal görünüme dönüyoruz.
+      statusEl.textContent = "Yükleniyor…"; // Kullanıcıya “loading” geri bildirimi vermek için.
+      iconEl.src = ""; iconEl.alt = ""; // Eski ikonu temizlemek: yanlış ikon kalmasın diye.
+      const url = `${ENDPOINT}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=${units}&lang=tr`; // Şehir, birim ve dil ile istek URL’i kuruyoruz.
+      const res = await fetch(url); // Tarayıcıdan HTTP isteği atıyoruz.
+      if(!res.ok) throw new Error("Şehir bulunamadı veya API hatası."); // Başarısızsa kullanıcıya anlamlı hata mesajı veriyoruz.
+      return await res.json(); // JSON cevabını parse edip döndürüyoruz.
+    } // fetchWeather bitti.
+    function render(d){ // Gelen API verisini ekrana basmak için tek bir fonksiyon kullanıyoruz (daha düzenli).
+      placeEl.textContent = `${d.name}, ${d.sys.country}`; // Şehir adı ve ülke kodunu gösteriyoruz.
+      timeEl.textContent = fmtTime(d.dt, d.timezone); // API zamanını şehir timezone’u ile formatlayıp yazıyoruz.
+      tempEl.textContent = `${Math.round(d.main.temp)}${deg()}`; // Sıcaklığı yuvarlayıp doğru birimle yazıyoruz.
+      descEl.textContent = d.weather?.[0]?.description || "—"; // Açıklamayı varsa yaz, yoksa çizgi göster.
+      hiLoEl.textContent = `Min: ${Math.round(d.main.temp_min)} • Max: ${Math.round(d.main.temp_max)}`; // Min/Max değerlerini kısa formatta göster.
+      const icon = d.weather?.[0]?.icon; // API ikon kodunu alıyoruz (ör. 10d).
+      if(icon){ // İkon geldiyse resmi yükleyip gösteriyoruz.
+        iconEl.src = `https://openweathermap.org/img/wn/${icon}@2x.png`; // OpenWeather ikon CDN URL’i.
+        iconEl.alt = d.weather?.[0]?.main || ""; // Erişilebilirlik için kısa alt metin.
+      } // ikon if bloğu bitti.
+      humEl.textContent = `%${d.main.humidity}`; // Nem yüzdesini yazdırıyoruz.
+      humBar.style.width = `${Math.min(100, Math.max(0, d.main.humidity))}%`; // Bar doluluğunu 0-100 aralığında tutup set ediyoruz.
+      windEl.textContent = `${d.wind.speed} ${units==="metric"?"m/s":"mph"}`; // Rüzgar hızını birime göre gösteriyoruz.
+      feelEl.textContent = `${Math.round(d.main.feels_like)}${deg()}`; // Hissedilen sıcaklığı da yazıyoruz.
+      presEl.textContent = `${d.main.pressure} hPa`; // Basınç değerini birimiyle gösteriyoruz.
+      visEl.textContent = d.visibility ? `${(d.visibility/1000).toFixed(1)} km` : "—"; // Görüş metresini km’ye çevirip yazıyoruz.
+      statusEl.textContent = "Hazır. Yeni bir şehir arayabilirsiniz."; // Başarılı yükleme sonrası kullanıcıya bilgi veriyoruz.
+    } // render bitti.
+    f.addEventListener("submit", async (e) => { // Form gönderilince şehir aramasını çalıştırmak için event dinliyoruz.
+      e.preventDefault(); // Sayfanın reload olmasını engelleyip SPA gibi davranıyoruz.
+      const city = q.value.trim(); // Input’tan şehir adını alıp boşluklarını temizliyoruz.
+      if(!city){ statusEl.textContent = "Lütfen bir şehir adı yazın."; return; } // Boşsa uyarıp işlemi durduruyoruz.
+      try{ render(await fetchWeather(city)); } // Başarılıysa API’den çekip ekrana basıyoruz.
+      catch(err){ statusEl.classList.add("err"); statusEl.textContent = err.message; } // Hata olursa kırmızı mesajla gösteriyoruz.
+    }); // submit listener bitti.
+    unitBtn.addEventListener("click", async () => { // Birim butonuna basınca °C/°F değiştirmek için.
+      units = (units === "metric") ? "imperial" : "metric"; // Birimi toggle ediyoruz.
+      unitBtn.textContent = (units === "metric") ? "°C" : "°F"; // Buton üstündeki yazıyı güncelliyoruz.
+      const city = q.value.trim() || "İstanbul"; // Input boşsa demo şehirle tekrar yüklemek için.
+      try{ render(await fetchWeather(city)); } // Yeni birimle yeniden veri çekip UI’ı güncelliyoruz.
+      catch(err){ statusEl.classList.add("err"); statusEl.textContent = err.message; } // Hata olursa kullanıcıya gösteriyoruz.
+    }); // unit click listener bitti.
+    q.value = "İstanbul"; // İlk açılışta boş ekran yerine örnek bir şehirle dolu gelsin diye.
+    f.requestSubmit(); // Sayfa açılır açılmaz otomatik arama yapıp veriyi dolduruyoruz.
+  </script> <!-- JS bitti. -->
+</body> <!-- Body bitti. -->
+</html> <!-- HTML belgesi bitti. -->
+
